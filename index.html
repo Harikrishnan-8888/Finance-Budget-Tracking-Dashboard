@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Your Personal Finance Advisor</title>
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="p-4">
+
+<!-- ================= TITLE ================= -->
+<h2 class="text-center mb-4">
+    Personal Finance Analysis and Budget Tracking Dashboard
+</h2>
+
+<!-- ================= SUMMARY CARDS ================= -->
+<div class="d-flex justify-content-around flex-wrap align-items-center mb-3">
+
+    <div class="card bg-success text-white p-3 m-2 text-center">
+        <h4>Total Income</h4>
+        <h2>₹ {{ total_income }}</h2>
+    </div>
+
+    <div class="card bg-danger text-white p-3 m-2 text-center">
+        <h4>Total Expenses</h4>
+        <h2>₹ {{ total_expenses }}</h2>
+    </div>
+
+    <div class="card bg-primary text-white p-3 m-2 text-center">
+        <h4>Remaining</h4>
+        <h2>₹ {{ remaining }}</h2>
+    </div>
+
+</div>
+
+<!-- ================= ACTION BUTTONS ================= -->
+<div class="text-center mb-4">
+
+    <!-- ✅ NEW MONTHLY SUMMARY BUTTON -->
+    <a href="/monthly_summary" class="btn btn-dark m-2">
+        Monthly Summary
+    </a>
+
+    <a href="/download_excel" class="btn btn-success m-2">
+        Download Income & Expense Excel
+    </a>
+
+    <a href="/clear" class="btn btn-warning m-2"
+       onclick="return confirm('Clear all data?')">
+        Clear All Data
+    </a>
+</div>
+
+<hr>
+
+<!-- ================= INCOME & EXPENSE SECTION ================= -->
+<div class="row">
+
+    <!-- ===== INCOME ===== -->
+    <div class="col-md-6">
+
+        <h4>Add Income</h4>
+
+        <form action="/add_income" method="POST" class="mb-4">
+            <input type="date" name="date" class="form-control mb-2" required>
+
+            <select name="category" class="form-control mb-2" required>
+                <option value="">Select Income Category</option>
+                <option>Salary</option>
+                <option>Freelancing</option>
+                <option>Business</option>
+                <option>Bonus</option>
+                <option>Interest</option>
+                <option>Gift</option>
+                <option>Others</option>
+            </select>
+
+            <input type="number" name="amount"
+                   class="form-control mb-2"
+                   placeholder="Amount" required>
+
+            <button class="btn btn-success w-100">
+                Add Income
+            </button>
+        </form>
+
+        <h5>Income Table</h5>
+        <table class="table table-bordered text-center">
+            <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Action</th>
+            </tr>
+
+            {% for i in incomes %}
+            <tr>
+                <td>{{ i.date }}</td>
+                <td>{{ i.category }}</td>
+                <td>₹ {{ i.amount }}</td>
+                <td>
+                    <form action="/delete_income/{{ i.id }}" method="POST">
+                        <button class="btn btn-sm btn-danger">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+    </div>
+
+    <!-- ===== EXPENSE ===== -->
+    <div class="col-md-6">
+
+        <h4>Add Expense</h4>
+
+        <form action="/add_expense" method="POST" class="mb-4">
+            <input type="date" name="date" class="form-control mb-2" required>
+
+            <select name="category" class="form-control mb-2" required>
+                <option value="">Select Expense Category</option>
+                <option>Food</option>
+                <option>Transport</option>
+                <option>Shopping</option>
+                <option>Bills</option>
+                <option>Entertainment</option>
+                <option>Medical</option>
+                <option>Education</option>
+                <option>Others</option>
+            </select>
+
+            <input type="number" name="amount"
+                   class="form-control mb-2"
+                   placeholder="Amount" required>
+
+            <button class="btn btn-danger w-100">
+                Add Expense
+            </button>
+        </form>
+
+        <h5>Expense Table</h5>
+        <table class="table table-bordered text-center">
+            <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Action</th>
+            </tr>
+
+            {% for e in expenses %}
+            <tr>
+                <td>{{ e.date }}</td>
+                <td>{{ e.category }}</td>
+                <td>₹ {{ e.amount }}</td>
+                <td>
+                    <form action="/delete_expense/{{ e.id }}" method="POST">
+                        <button class="btn btn-sm btn-danger">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+    </div>
+</div>
+
+<hr>
+
+<!-- ================= CHARTS ================= -->
+<h3 class="text-center mt-4">Expense Breakdown (Pie Chart)</h3>
+<div class="col-md-6 mx-auto">
+    <canvas id="expenseChart"></canvas>
+</div>
+
+<h3 class="text-center mt-5">Income Breakdown (Bar Chart)</h3>
+<div class="col-md-8 mx-auto">
+    <canvas id="incomeChart"></canvas>
+</div>
+
+<script>
+new Chart(document.getElementById("expenseChart"), {
+    type: "pie",
+    data: {
+        labels: {{ expense_labels | safe }},
+        datasets: [{
+            data: {{ expense_values | safe }}
+        }]
+    }
+});
+
+new Chart(document.getElementById("incomeChart"), {
+    type: "bar",
+    data: {
+        labels: {{ income_labels | safe }},
+        datasets: [{
+            data: {{ income_values | safe }}
+        }]
+    }
+});
+</script>
+
+<hr>
+
+<!-- ================= MONTHLY BUDGET ================= -->
+<h3 class="text-center mt-4">Monthly Budget System</h3>
+
+<form action="/add_budget" method="POST" class="row g-2 mb-4">
+    <div class="col-md-3">
+        <input type="month" name="month" class="form-control" required>
+    </div>
+
+    <div class="col-md-3">
+        <select name="category" class="form-control" required>
+            <option value="">Select Category</option>
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Shopping</option>
+            <option>Bills</option>
+            <option>Entertainment</option>
+            <option>Medical</option>
+            <option>Education</option>
+            <option>Others</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <input type="number" name="amount"
+               placeholder="Budget Amount"
+               class="form-control" required>
+    </div>
+
+    <div class="col-md-3">
+        <button class="btn btn-warning w-100">
+            Add Budget
+        </button>
+    </div>
+</form>
+
+<table class="table table-bordered text-center">
+<tr>
+    <th>Month</th>
+    <th>Category</th>
+    <th>Budget</th>
+    <th>Spent</th>
+    <th>Remaining</th>
+    <th>Status</th>
+    <th>Action</th>
+</tr>
+
+{% for b in budget_summary %}
+<tr class="{% if b.status == 'OVER BUDGET' %}table-danger{% else %}table-success{% endif %}">
+    <td>{{ b.month }}</td>
+    <td>{{ b.category }}</td>
+    <td>₹ {{ b.budget }}</td>
+    <td>₹ {{ b.spent }}</td>
+    <td>₹ {{ b.remaining }}</td>
+    <td>{{ b.status }}</td>
+    <td>
+        <a href="/edit_budget/{{ b.id }}" class="btn btn-sm btn-warning">
+            Edit
+        </a>
+        <a href="/delete_budget/{{ b.id }}"
+           class="btn btn-sm btn-danger"
+           onclick="return confirm('Delete this budget?')">
+            Delete
+        </a>
+    </td>
+</tr>
+{% endfor %}
+</table>
+
+</body>
+</html>
